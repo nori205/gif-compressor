@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GIF圧縮ツール for note</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px 36px;
+            max-width: 460px;
+            width: 100%;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        h1 { font-size: 20px; margin-bottom: 6px; color: #111; }
+        .subtitle { color: #888; font-size: 13px; margin-bottom: 28px; line-height: 1.6; }
+        .drop-zone {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 36px 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 16px;
+        }
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: #41c370;
+            background: #f0fdf4;
+        }
+        .drop-zone .icon { font-size: 40px; margin-bottom: 10px; }
+        .drop-zone p { color: #666; font-size: 14px; line-height: 1.6; }
+        .drop-zone p span { color: #41c370; font-weight: 600; }
+        .file-info {
+            background: #f8f8f8;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            text-align: left;
+            display: none;
+        }
+        .file-info .name { font-weight: 600; color: #333; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .file-info .size { color: #888; }
+        .convert-btn {
+            background: #41c370;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            display: none;
+            transition: background 0.2s;
+        }
+        .convert-btn:hover:not(:disabled) { background: #2da85c; }
+        .convert-btn:disabled { background: #bbb; cursor: not-allowed; }
+        .progress-bar {
+            background: #eee;
+            border-radius: 4px;
+            height: 6px;
+            margin-top: 14px;
+            display: none;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: #41c370;
+            height: 100%;
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.4s;
+        }
+        .status {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #888;
+            min-height: 18px;
+        }
+        .result {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 16px;
+            display: none;
+        }
+        .result .sizes {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+        .size-item .label { color: #888; font-size: 12px; margin-bottom: 2px; }
+        .size-item .value { font-weight: 700; font-size: 18px; color: #111; }
+        .arrow { color: #41c370; font-size: 18px; }
+        .reduction { font-size: 12px; color: #41c370; font-weight: 600; margin-bottom: 14px; }
+        .download-btn {
+            display: block;
+            background: #41c370;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .download-btn:hover { background: #2da85c; }
+        .note { font-size: 11px; color: #bbb; margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>GIF圧縮ツール</h1>
+    <p class="subtitle">noteに貼り付けられるサイズ（10MB以内）に<br>自動で圧縮します</p>
+
+    <div class="drop-zone" id="dropZone">
+        <div class="icon">🎞️</div>
+        <p>GIFをここにドロップ<br>または<span>クリックして選択</span></p>
+        <input type="file" id="fileInput" accept=".gif" style="display:none">
+    </div>
+
+    <div class="file-info" id="fileInfo">
+        <div class="name" id="fileName"></div>
+        <div class="size" id="fileSizeText"></div>
+    </div>
+
+    <button class="convert-btn" id="convertBtn">圧縮する</button>
+
+    <div class="progress-bar" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <div class="result" id="result">
+        <div class="sizes">
+            <div class="size-item">
+                <div class="label">変換前</div>
+                <div class="value" id="beforeSize">-</div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="size-item">
+                <div class="label">変換後</div>
+                <div class="value" id="afterSize">-</div>
+            </div>
+        </div>
+        <div class="reduction" id="reduction"></div>
+        <a class="download-btn" id="downloadLink" download>ダウンロード</a>
+    </div>
+
+    <p class="note">ブラウザ上で処理するため、ファイルはサーバーに送信されません</p>
+</div>
+
+<script type="module">
+import { FFmpeg } from 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.7/dist/esm/index.js';
+import { fetchFile, toBlobURL } from 'https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js';
+
+const dropZone    = document.getElementById('dropZone');
+const fileInput   = document.getElementById('fileInput');
+const fileInfo    = document.getElementById('fileInfo');
+const fileName    = document.getElementById('fileName');
+const fileSizeText= document.getElementById('fileSizeText');
+const convertBtn  = document.getElementById('convertBtn');
+const status      = document.getElementById('status');
+const progressBar = document.getElementById('progressBar');
+const progressFill= document.getElementById('progressFill');
+const result      = document.getElementById('result');
+const beforeSize  = document.getElementById('beforeSize');
+const afterSize   = document.getElementById('afterSize');
+const reduction   = document.getElementById('reduction');
+const downloadLink= document.getElementById('downloadLink');
+
+let selectedFile = null;
+let ffmpegLoaded = false;
+const ffmpeg = new FFmpeg();
+
+function fmt(bytes) {
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + 'KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + 'MB';
+}
+
+function setProgress(pct, msg) {
+    progressFill.style.width = pct + '%';
+    status.textContent = msg;
+}
+
+function handleFile(file) {
+    if (!file || !file.name.toLowerCase().endsWith('.gif')) {
+        status.textContent = 'GIFファイルを選択してください';
+        return;
+    }
+    selectedFile = file;
+    fileName.textContent = file.name;
+    fileSizeText.textContent = fmt(file.size);
+    fileInfo.style.display = 'block';
+    convertBtn.style.display = 'block';
+    result.style.display = 'none';
+    status.textContent = '';
+}
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+convertBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+
+    convertBtn.disabled = true;
+    progressBar.style.display = 'block';
+    result.style.display = 'none';
+
+    try {
+        if (!ffmpegLoaded) {
+            setProgress(5, 'ツールを読み込み中（初回のみ時間がかかります）...');
+            const base = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+            await ffmpeg.load({
+                coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
+                wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm'),
+            });
+            ffmpegLoaded = true;
+        }
+
+        setProgress(20, 'ファイルを読み込み中...');
+        await ffmpeg.writeFile('input.gif', await fetchFile(selectedFile));
+
+        setProgress(35, 'フレームを展開中...');
+        await ffmpeg.exec(['-y', '-i', 'input.gif', '-vf', 'fps=15,scale=640:-1:flags=lanczos', 'frame%04d.png']);
+
+        setProgress(65, 'GIFを生成中...');
+        await ffmpeg.exec([
+            '-y', '-framerate', '15', '-i', 'frame%04d.png',
+            '-vf', 'split[s0][s1];[s0]palettegen=max_colors=256[p];[s1][p]paletteuse',
+            'output.gif'
+        ]);
+
+        setProgress(90, '仕上げ中...');
+        const data = await ffmpeg.readFile('output.gif');
+        const blob = new Blob([data.buffer], { type: 'image/gif' });
+        const url  = URL.createObjectURL(blob);
+
+        const pct = Math.round((1 - blob.size / selectedFile.size) * 100);
+        const baseName = selectedFile.name.replace(/\.gif$/i, '');
+        downloadLink.href = url;
+        downloadLink.download = baseName + '_small.gif';
+        beforeSize.textContent = fmt(selectedFile.size);
+        afterSize.textContent  = fmt(blob.size);
+        reduction.textContent  = `${pct}% 削減`;
+
+        setProgress(100, '完成！');
+        result.style.display = 'block';
+
+    } catch (err) {
+        console.error(err);
+        status.textContent = 'エラー: ' + err.message;
+    } finally {
+        convertBtn.disabled = false;
+    }
+});
+</script>
+</body>
+</html>
